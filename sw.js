@@ -1,7 +1,7 @@
 // Offline support: serve from cache, refresh the cache in the background.
-const CACHE = 'schlaf-v1';
+const CACHE = 'schlaf-v4';
 const ASSETS = [
-  './', './index.html', './styles.css', './js/app.js', './js/model.js', './manifest.webmanifest',
+  './', './index.html', './styles.css', './js/app.js', './js/model.js', './js/sync.js', './manifest.webmanifest',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-32.png',
 ];
 

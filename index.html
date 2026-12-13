@@ -16,6 +16,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
   <link rel="stylesheet" href="styles.css">
+  <script>try { var t = JSON.parse(localStorage.getItem('schlaftagebuch.pref.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
   <div id="app">
@@ -31,17 +32,27 @@
         </button>
       </header>
       <div class="chart-head">
-        <button class="banner" id="today-banner" hidden>
-          <span class="banner-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-          </span>
-          <span class="banner-text">
+        <div class="banner" id="today-banner" hidden>
+          <div class="banner-top">
+            <span class="banner-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+            </span>
             <strong>Heute noch nicht eingetragen</strong>
-            <small>Wann aufgewacht, wie lange geschlafen?</small>
-          </span>
-          <span class="banner-btn">Eintragen</span>
-        </button>
+          </div>
+          <div class="banner-actions">
+            <button class="qa" id="quick-same" hidden><b id="quick-same-t">Wie gestern</b><small id="quick-same-v"></small></button>
+            <button class="qa" id="quick-now"><b>Gerade wach</b><small>Uhrzeit jetzt</small></button>
+            <button class="qa primary" id="banner-open"><b>Eintragen</b><small>selbst wählen</small></button>
+          </div>
+        </div>
         <div class="tiles" id="tiles"></div>
+        <div class="trend" id="trend" hidden>
+          <button class="trend-head" id="trend-head" aria-label="Trend anpassen">
+            <span class="trend-title">Trend <small id="trend-window"></small><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span>
+            <span class="trend-info" id="trend-info"></span>
+          </button>
+          <div class="trend-plot" id="trend-plot" role="img" aria-label="Trend der Schlafdauer"></div>
+        </div>
         <div class="segmented" id="zoom" role="group" aria-label="Zeitraum">
           <button data-days="7">7 Tage</button>
           <button data-days="14">14 Tage</button>
@@ -51,7 +62,8 @@
         <div class="legend-row">
           <span class="legend"><i class="sw night"></i>Nachtschlaf</span>
           <span class="legend"><i class="sw nap"></i>Nap</span>
-          <span class="zoom-hint" id="zoom-hint">Mit zwei Fingern zoomen</span>
+          <span class="legend" id="lg-unk" hidden><i class="sw unk"></i>nur Dauer</span>
+          <span class="zoom-hint" id="zoom-hint">2 Finger: Zoom</span>
         </div>
         <div class="axis" aria-hidden="true">
           <div class="axis-track">
@@ -127,13 +139,60 @@
               Backup oder CSV importieren
             </button>
           </div>
-          <p class="footnote">Liest ein Backup (JSON) oder eine CSV mit den Spalten Datum, Aufgewacht und Schlaf (h) bzw. Schlaf (min), optional Naps wie „15:30-17:00“. Tage mit gleichem Datum werden überschrieben.</p>
+          <p class="footnote">Liest ein Backup (JSON) oder eine CSV mit den Spalten Datum, Aufgewacht und Schlaf (h) bzw. Schlaf (min), optional Naps wie „15:30-17:00“, Notiz und Kategorie. Vor dem Übernehmen siehst du, was neu ist und was schon da ist.</p>
 
           <h3 class="group-title">Gut zu wissen</h3>
           <div class="group">
-            <p class="cell-text">Deine Daten liegen nur auf diesem Gerät, in diesem Browser bzw. in der Homescreen-App. Es gibt keinen Server. iPhone und Mac haben getrennte Daten, übertragen kannst du sie mit Backup und Import. Wenn du die App vom Homescreen löschst, sind die Daten weg: vorher ein Backup exportieren.</p>
+            <p class="cell-text">Deine Daten liegen nur auf diesem Gerät, in diesem Browser bzw. in der Homescreen-App. Es gibt keinen Server, auf GitHub liegt nur der Programmcode, niemand sonst sieht deine Einträge. iPhone und Mac haben getrennte Daten. Abgleichen kannst du sie automatisch mit dem Sync (Einstellungen) oder von Hand mit Backup und Import. Wenn du die App vom Homescreen löschst, sind die Daten weg: vorher ein Backup exportieren.</p>
           </div>
           <p class="footnote center" id="version"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Einstellungen -->
+    <section class="tab" id="tab-settings" aria-label="Einstellungen">
+      <header class="topbar">
+        <span class="icon-btn" aria-hidden="true"></span>
+        <h1>Einstellungen</h1>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <div class="scroll">
+        <div class="form">
+          <h3 class="group-title">Sync zwischen Geräten</h3>
+          <div class="group" id="settings-sync"></div>
+          <p class="footnote" id="sync-note"></p>
+
+          <h3 class="group-title">Darstellung</h3>
+          <div class="group">
+            <div class="cell"><span>Aussehen</span>
+              <div class="segmented seg-inline" id="opt-theme" role="group" aria-label="Aussehen">
+                <button data-theme="system">System</button>
+                <button data-theme="light">Hell</button>
+                <button data-theme="dark">Dunkel</button>
+              </div>
+            </div>
+          </div>
+          <p class="footnote">„System“ folgt dem Hell- oder Dunkelmodus deines iPhones.</p>
+
+          <h3 class="group-title">Trend im Verlauf</h3>
+          <div class="group" id="settings-trend"></div>
+          <p class="footnote">Die Linie zeigt deinen Schnitt über die gewählten Tage, gestrichelt das Schlafziel. Der helle Bereich zeigt, wo du im Verlauf gerade bist. Tippen oder wischen auf der Linie springt dorthin. Ein Tipp auf „Trend“ öffnet diese Auswahl auch direkt im Verlauf.</p>
+
+          <h3 class="group-title">Statistik</h3>
+          <div class="group">
+            <label class="cell"><span>Regelmäßigkeit</span><input type="checkbox" class="switch" id="opt-rhythm"></label>
+          </div>
+          <p class="footnote">Zeigt, wie stark deine Aufwachzeit schwankt. „± 40 min“ heißt: Meist wachst du bis zu 40 Minuten früher oder später auf als im Schnitt. Dazu, wie viel später du am Wochenende aufwachst.</p>
+
+          <h3 class="group-title">Kategorien</h3>
+          <div class="group">
+            <button class="cell-btn" id="btn-cats">
+              <svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/></svg>
+              Kategorien bearbeiten <span class="v" id="cat-count"></span>
+            </button>
+          </div>
+          <p class="footnote">Farben für Tage, z. B. Urlaub, Reise oder krank. Zuweisen kannst du sie beim Eintragen, sichtbar sind sie in der Tabelle.</p>
         </div>
       </div>
     </section>
@@ -150,6 +209,10 @@
       <button data-tab="data">
         <svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
         <span>Daten</span>
+      </button>
+      <button data-tab="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span>Einstellungen</span>
       </button>
     </nav>
   </div>
