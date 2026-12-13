@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Schlaf</title>
+  <meta name="description" content="Persönliches Schlaftagebuch">
+  <meta name="robots" content="noindex">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Schlaf">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Verlauf -->
+    <section class="tab is-active" id="tab-chart" aria-label="Verlauf">
+      <header class="topbar">
+        <button class="icon-btn" id="btn-image" aria-label="Diagramm als Bild exportieren" title="Als Bild exportieren">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17"/></svg>
+        </button>
+        <h1>Schlaf</h1>
+        <button class="icon-btn" id="btn-add" aria-label="Eintragen" title="Eintragen">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+      <div class="chart-head">
+        <button class="banner" id="today-banner" hidden>
+          <span class="banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+          </span>
+          <span class="banner-text">
+            <strong>Heute noch nicht eingetragen</strong>
+            <small>Wann aufgewacht, wie lange geschlafen?</small>
+          </span>
+          <span class="banner-btn">Eintragen</span>
+        </button>
+        <div class="tiles" id="tiles"></div>
+        <div class="segmented" id="zoom" role="group" aria-label="Zeitraum">
+          <button data-days="7">7 Tage</button>
+          <button data-days="14">14 Tage</button>
+          <button data-days="30">30 Tage</button>
+          <button data-days="0">Alle</button>
+        </div>
+        <div class="legend-row">
+          <span class="legend"><i class="sw night"></i>Nachtschlaf</span>
+          <span class="legend"><i class="sw nap"></i>Nap</span>
+          <span class="zoom-hint" id="zoom-hint">Mit zwei Fingern zoomen</span>
+        </div>
+        <div class="axis" aria-hidden="true">
+          <div class="axis-track">
+            <span style="left:0%">0</span><span style="left:25%">6</span><span style="left:50%">12</span>
+            <span style="left:75%">18</span><span style="left:100%">24</span>
+          </div>
+        </div>
+      </div>
+      <div class="chart-scroll" id="chart-scroll">
+        <div id="chart"></div>
+      </div>
+    </section>
+
+    <!-- Tabelle -->
+    <section class="tab" id="tab-table" aria-label="Tabelle">
+      <header class="topbar">
+        <button class="icon-btn" id="btn-missing" aria-label="Tage ohne Eintrag ein- oder ausblenden" title="Tage ohne Eintrag zeigen">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        </button>
+        <h1>Tabelle</h1>
+        <button class="icon-btn" id="btn-add-2" aria-label="Eintragen" title="Eintragen">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+      <div class="pad">
+        <div class="segmented" id="table-mode" role="group" aria-label="Ansicht">
+          <button data-mode="days">Tage</button>
+          <button data-mode="weekdays">Wochentage</button>
+        </div>
+      </div>
+      <div class="scroll" id="table-scroll">
+        <div id="table"></div>
+      </div>
+    </section>
+
+    <!-- Daten -->
+    <section class="tab" id="tab-data" aria-label="Daten">
+      <header class="topbar">
+        <span class="icon-btn" aria-hidden="true"></span>
+        <h1>Daten</h1>
+        <span class="icon-btn" aria-hidden="true"></span>
+      </header>
+      <div class="scroll">
+        <div class="form">
+          <h3 class="group-title">Überblick</h3>
+          <div class="group" id="overview"></div>
+
+          <h3 class="group-title">Exportieren</h3>
+          <div class="group">
+            <button class="cell-btn" data-export="days">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>
+              Tabelle als CSV (Excel)
+            </button>
+            <button class="cell-btn" data-export="naps">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+              Naps als CSV
+            </button>
+            <button class="cell-btn" data-export="json">
+              <svg viewBox="0 0 24 24"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+              Backup (JSON)
+            </button>
+            <button class="cell-btn" data-export="image">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17"/></svg>
+              Diagramm als Bild
+            </button>
+          </div>
+          <p class="footnote">Die CSV öffnet sich direkt in Excel oder Numbers (Semikolon, Dezimalkomma). Auf dem iPhone kannst du sie über „In Dateien sichern“ ablegen oder per AirDrop schicken.</p>
+
+          <h3 class="group-title">Importieren</h3>
+          <div class="group">
+            <button class="cell-btn" id="btn-import">
+              <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              Backup oder CSV importieren
+            </button>
+          </div>
+          <p class="footnote">Liest ein Backup (JSON) oder eine CSV mit den Spalten Datum, Aufgewacht und Schlaf (h) bzw. Schlaf (min), optional Naps wie „15:30-17:00“. Tage mit gleichem Datum werden überschrieben.</p>
+
+          <h3 class="group-title">Gut zu wissen</h3>
+          <div class="group">
+            <p class="cell-text">Deine Daten liegen nur auf diesem Gerät, in diesem Browser bzw. in der Homescreen-App. Es gibt keinen Server. iPhone und Mac haben getrennte Daten, übertragen kannst du sie mit Backup und Import. Wenn du die App vom Homescreen löschst, sind die Daten weg: vorher ein Backup exportieren.</p>
+          </div>
+          <p class="footnote center" id="version"></p>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabbar" aria-label="Bereiche">
+      <button data-tab="chart" class="is-active">
+        <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <span>Verlauf</span>
+      </button>
+      <button data-tab="table">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>
+        <span>Tabelle</span>
+      </button>
+      <button data-tab="data">
+        <svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        <span>Daten</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="sheet-root"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="file-input" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
