@@ -1,6 +1,6 @@
 // Sync between devices through one file in a private GitHub repository.
 // Optional end-to-end encryption: with a password GitHub only ever sees ciphertext.
-import { decodeBackup, encodeSyncFile, mergeSync } from './model.js';
+import { decodeBackup, encodeSyncFile, mergeSync } from './model.js?v=1.4';
 
 export const SYNC_FILE = 'schlafdaten.json';
 export const github = { api: 'https://api.github.com' };

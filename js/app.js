@@ -3,10 +3,10 @@ import {
   Day, Fmt, Store, stats, statsByWeekday, makeEntry, napStart, napMinutes, totalMinutes, sleepStart,
   encodeBackup, decodeBackup, isPlausible, exportDaysCSV, exportNapsCSV, parseCSV, WEEKDAYS_LONG, uuid,
   isRecorded, hasClock, CATEGORY_COLORS, rollingAverage, rhythm,
-} from './model.js';
-import { syncOnce, checkRepo, validRepo, SyncError } from './sync.js';
+} from './model.js?v=1.4';
+import { syncOnce, checkRepo, validRepo, SyncError } from './sync.js?v=1.4';
 
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const firstLine = (t) => String(t || '').split('\n')[0];
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -85,10 +85,11 @@ function rowHTML(day, today, minLabel) {
   if (day === today) cls.push('today');
   if (!e) cls.push('missing');
   const bars = segs.map((s) => {
+    // Only the duration is known: shown without a position on the clock axis
+    if (s.unknown) return `<div class="dur-only" data-owner="${s.owner}"><span>${Fmt.dur(s.label)} h · ohne Uhrzeit</span></div>`;
     const left = (s.start / 1440) * 100;
     const width = ((s.end - s.start) / 1440) * 100;
     const c = ['bar', s.kind];
-    if (s.unknown) c.push('unk');
     if (s.cutBefore) c.push('cb');
     if (s.cutAfter) c.push('ca');
     const label = s.label !== null && (s.end - s.start) >= minLabel ? `<span>${Fmt.dur(s.label)}</span>` : '';
@@ -110,6 +111,20 @@ function rowHTML(day, today, minLabel) {
     + `<div class="lbl"><span class="full"><b>${Day.wd(day)}</b> ${Day.short(day)}${hasNote ? '<i class="ni" title="Notiz">✎</i>' : ''}</span>${sub}`
     + `<span class="short">${Day.short(day)}</span>${mon}</div>`
     + `<div class="track">${bars}${flag}${hint}</div></div>`;
+}
+
+/** Small year hint above the day labels: the year (or years) of the rows in view. */
+function updateYear() {
+  const el = $('#axis-year');
+  const n = state.days.length;
+  if (!el) return;
+  if (!n || !state.rowH) { el.textContent = ''; return; }
+  const scroll = $('#chart-scroll');
+  const top = clamp(Math.floor(scroll.scrollTop / state.rowH), 0, n - 1);
+  const bottom = clamp(Math.floor((scroll.scrollTop + scroll.clientHeight - 1) / state.rowH), 0, n - 1);
+  const y1 = state.days[top].slice(0, 4);
+  const y2 = state.days[bottom].slice(0, 4);
+  el.textContent = y1 === y2 ? y1 : `${y1}–${y2.slice(2)}`;
 }
 
 function renderLegend() {
@@ -136,6 +151,7 @@ function renderChart({ toBottom = false } = {}) {
     ? scroll.scrollHeight
     : scroll.scrollHeight - scroll.clientHeight - fromBottom * state.rowH;
   updateTrendWindow();
+  updateYear();
 }
 
 /** Applies daysVisible; keeps the day under anchorY (default: bottom edge) in place. */
@@ -154,6 +170,7 @@ function applyZoom({ anchorY = undefined } = {}) {
   chart.className = zoomClass(newH);
   if (index !== null) scroll.scrollTop = index * newH - anchor;
   updateTrendWindow();
+  updateYear();
   $$('#zoom button').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.days) === selectedPreset()));
 }
 
@@ -413,7 +430,7 @@ function setupTrend() {
   let raf = 0;
   scroll.addEventListener('scroll', () => {
     if (raf) return;
-    raf = requestAnimationFrame(() => { raf = 0; updateTrendWindow(); });
+    raf = requestAnimationFrame(() => { raf = 0; updateTrendWindow(); updateYear(); });
   }, { passive: true });
   const indexAt = (ev) => {
     const r = plot.getBoundingClientRect();
@@ -1478,7 +1495,7 @@ function drawChartImage(days) {
   const entries = days.map((d) => store.get(d)).filter(Boolean);
   const hasUnknown = entries.some((e) => e.kind === 'sleep' && e.wakeMinute === null);
   const legend = [['#257de0', 'Nachtschlaf'], ['#f47230', 'Nap']];
-  if (hasUnknown) legend.push(['unk', 'nur Dauer (ohne Uhrzeit)']);
+  if (hasUnknown) legend.push(['unk', 'ohne Uhrzeit (nur Dauer)']);
   // Measure legend lines first
   const measure = document.createElement('canvas').getContext('2d');
   measure.font = `400 11px ${font}`;
@@ -1506,17 +1523,21 @@ function drawChartImage(days) {
   ctx.fillRect(0, 0, W, H);
 
   const s = stats(entries);
-  const hatch = (() => {
-    const c = document.createElement('canvas');
-    c.width = 6; c.height = 6;
-    const x = c.getContext('2d');
-    x.fillStyle = 'rgba(37,125,224,0.45)';
-    x.fillRect(0, 0, 6, 6);
-    x.strokeStyle = '#257de0';
-    x.lineWidth = 2.2;
-    x.beginPath(); x.moveTo(-1, 7); x.lineTo(7, -1); x.moveTo(5, 7); x.lineTo(7, 5); x.moveTo(-1, 1); x.lineTo(1, -1); x.stroke();
-    return ctx.createPattern(c, 'repeat');
-  })();
+  // Days with only a duration: a pale dashed band without a clock position
+  const UNK_FILL = 'rgba(37,125,224,0.13)';
+  const UNK_LINE = 'rgba(37,125,224,0.6)';
+  const unknownBand = (x, yy, w, h) => {
+    roundRect(ctx, x, yy, w, h, [Math.min(4, h / 2), Math.min(4, h / 2), Math.min(4, h / 2), Math.min(4, h / 2)]);
+    ctx.fillStyle = UNK_FILL;
+    ctx.fill();
+    if (h >= 5) {
+      ctx.setLineDash([3, 2]);
+      ctx.strokeStyle = UNK_LINE;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  };
   const black = '#111114';
   const gray = 'rgba(17,17,20,0.55)';
   ctx.textBaseline = 'alphabetic';
@@ -1549,9 +1570,12 @@ function drawChartImage(days) {
   legend.forEach(([c, t], i) => {
     const [lx, ln] = legendPos[i];
     const ly = P + 98 + ln * 18;
-    ctx.fillStyle = c === 'unk' ? hatch : c;
-    roundRect(ctx, lx, ly, 14, 8, [3, 3, 3, 3]);
-    ctx.fill();
+    if (c === 'unk') unknownBand(lx, ly, 14, 8);
+    else {
+      ctx.fillStyle = c;
+      roundRect(ctx, lx, ly, 14, 8, [3, 3, 3, 3]);
+      ctx.fill();
+    }
     ctx.fillStyle = gray;
     ctx.fillText(t, lx + 19, ly + 8);
   });
@@ -1613,11 +1637,23 @@ function drawChartImage(days) {
     // Bars
     const segs = store.segments(d).sort((a, b) => (a.kind === 'nap') - (b.kind === 'nap'));
     for (const sg of segs) {
+      if (sg.unknown) {
+        const uy = y + (rowH - barH) / 2;
+        unknownBand(tx + 2, uy, tw - 4, barH);
+        if (rowH >= 15 && barH >= 10) {
+          ctx.fillStyle = '#257de0';
+          ctx.font = `600 10px ${font}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`${Fmt.dur(sg.label)} h · ohne Uhrzeit`, tx + tw / 2, uy + barH / 2 + 3.5);
+          ctx.textAlign = 'left';
+        }
+        continue;
+      }
       const x0 = tx + (sg.start / 1440) * tw;
       const w = Math.max(1.5, ((sg.end - sg.start) / 1440) * tw);
       const r = Math.min(4, barH / 2, w / 2);
       const by = y + (rowH - barH) / 2;
-      ctx.fillStyle = sg.unknown ? hatch : (sg.kind === 'night' ? '#257de0' : '#f47230');
+      ctx.fillStyle = sg.kind === 'night' ? '#257de0' : '#f47230';
       roundRect(ctx, x0, by, w, barH, [sg.cutBefore ? 0 : r, sg.cutAfter ? 0 : r, sg.cutAfter ? 0 : r, sg.cutBefore ? 0 : r]);
       ctx.fill();
       if (rowH >= 24 && sg.label !== null && w >= 40 && barH >= 14) {

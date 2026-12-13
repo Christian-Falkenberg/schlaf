@@ -1,12 +1,20 @@
-// Offline support: serve from cache, refresh the cache in the background.
-const CACHE = 'schlaf-v4';
+// Offline support. Each release has its own cache, filled in one go when it installs,
+// so a page never mixes files of two versions.
+const V = '1.4';
+const CACHE = `schlaf-${V}`;
 const ASSETS = [
-  './', './index.html', './styles.css', './js/app.js', './js/model.js', './js/sync.js', './manifest.webmanifest',
+  './', './index.html', `./styles.css?v=${V}`, `./js/app.js?v=${V}`, `./js/model.js?v=${V}`, `./js/sync.js?v=${V}`,
+  './manifest.webmanifest',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-32.png',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache 'reload': skip the browser's own cache (GitHub Pages lets it keep files for 10 minutes)
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -19,11 +27,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  const page = req.mode === 'navigate';
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req)
+      // The page may carry a query; versioned files (?v=) must match exactly
+      const cached = await cache.match(req, { ignoreSearch: page });
+      const network = fetch(url.href, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok) cache.put(req, res.clone());
           return res;

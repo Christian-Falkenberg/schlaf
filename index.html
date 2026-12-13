@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=1.4">
   <script>try { var t = JSON.parse(localStorage.getItem('schlaftagebuch.pref.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
@@ -62,10 +62,11 @@
         <div class="legend-row">
           <span class="legend"><i class="sw night"></i>Nachtschlaf</span>
           <span class="legend"><i class="sw nap"></i>Nap</span>
-          <span class="legend" id="lg-unk" hidden><i class="sw unk"></i>nur Dauer</span>
+          <span class="legend" id="lg-unk" hidden><i class="sw unk"></i>ohne Uhrzeit</span>
           <span class="zoom-hint" id="zoom-hint">2 Finger: Zoom</span>
         </div>
         <div class="axis" aria-hidden="true">
+          <span class="axis-year" id="axis-year"></span>
           <div class="axis-track">
             <span style="left:0%">0</span><span style="left:25%">6</span><span style="left:50%">12</span>
             <span style="left:75%">18</span><span style="left:100%">24</span>
@@ -221,6 +222,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="file-input" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=1.4"></script>
 </body>
 </html>

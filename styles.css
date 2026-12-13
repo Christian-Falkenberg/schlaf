@@ -387,16 +387,55 @@ svg {
   font-size: 12.5px;
   color: var(--text-2);
 }
-.legend { display: inline-flex; align-items: center; gap: 6px; }
+.legend { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* Narrow screens: the zoom hint gives way to the extra legend item */
+@media (max-width: 430px) {
+  .legend-row:has(#lg-unk:not([hidden])) .zoom-hint { display: none; }
+}
 .sw { display: inline-block; width: 14px; height: 8px; border-radius: 3px; }
 .sw.night { background: var(--night); }
 .sw.nap { background: var(--nap); }
-.sw.unk, .bar.unk {
-  background: repeating-linear-gradient(135deg, var(--night) 0 3px, color-mix(in srgb, var(--night) 45%, transparent) 3px 6px);
+/* Days with only a duration: pale dashed band, no position on the clock axis */
+.sw.unk, .dur-only {
+  background: color-mix(in srgb, var(--night) 13%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--night) 60%, transparent);
+}
+.sw.unk { box-sizing: border-box; }
+.dur-only {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  height: min(62%, 22px);
+  min-height: 1px;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.dur-only span {
+  display: none;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--night) 75%, var(--text));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .zoom-hint { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
 
-.axis { display: flex; padding-left: calc(var(--label-w) + 6px); height: 16px; }
+.axis { position: relative; display: flex; padding-left: calc(var(--label-w) + 6px); height: 16px; }
+.axis-year {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
 .axis-track { position: relative; flex: 1; }
 .axis-track span {
   position: absolute;
@@ -520,6 +559,9 @@ svg {
 #chart.z-xl .lbl .sub { display: block; }
 #chart.z-xl .add-hint { display: flex; }
 #chart.z-xl .bar span { display: inline; }
+#chart.z-xl .dur-only span, #chart.z-l .dur-only span { display: inline; }
+#chart.z-m .dur-only, #chart.z-s .dur-only { border: 0; }
+#chart.z-s .dur-only { height: 80%; border-radius: 1px; left: 0; right: 0; }
 #chart.z-m .lbl .full { display: none; }
 #chart.z-m .lbl .short { display: block; }
 #chart.z-s .lbl .full { display: none; }
